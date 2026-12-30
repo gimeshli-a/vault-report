@@ -18,9 +18,9 @@ The report, overview tab (the data in the pictures is made up):
 
 ![Report overview: totals, vault map and order checks](docs/report-overview.png)
 
-Files that were never opened, grouped by reason:
+Files that the session did not open, grouped by reason:
 
-![Report tab with never-opened files](docs/report-unopened.png)
+![Report tab with files the session did not open](docs/report-unopened.png)
 
 ## Requirements
 
@@ -65,7 +65,7 @@ The report holds the text of your prompts. Do not commit it if that matters.
 - A mask that matches more than 8 files is a search over the vault and counts as nothing. `grep` on a named file is
   shown as "only searched", not as opened.
 - The API price comes from the session log and can be missing or behind the chat. Cloud routines are not shown.
-- The API tokens, Routines and MCP tabs count the current chat only.
+- The report counts one session. Reads in other sessions do not change it.
 - In the topic chart, rules are what loads by itself, `.claude/` and folders named `system` or `*rules*`.
   Everything else counts as knowledge.
 

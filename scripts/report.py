@@ -749,12 +749,11 @@ def org_blocks():
 org_html = org_blocks()
 order_html = ''.join(f'<div class="row" style="grid-template-columns:minmax(0,1fr) 100px"><span>{esc(a)}</span><span>{esc(b)}</span></div>' for a, b in checks)
 
-# "Never opened" across the sessions still on disk.
+# "Never opened" in this session.
 everywhere = set(auto)
 grepped = set()  # only searched inside
-logs = list(transcript.parent.glob('*.jsonl'))
 ran = set(skills)
-for log in logs:
+for log in [transcript]:
     with log.open(errors='ignore') as fh:
         for line in fh:
             if '"tool_use"' not in line and '<command-name>' not in line:
@@ -781,7 +780,7 @@ for log in logs:
                     hit, searched, _ = reads_in(inp.get('command', ''), d.get('cwd'))
                     everywhere.update(hit)
                     grepped.update(searched)
-for log in (a for main_log in logs for a in agent_logs(main_log)):
+for log in agent_logs(transcript):
     with log.open(errors='ignore') as fh:
         for line in fh:
             if '"tool_use"' not in line:
@@ -829,7 +828,7 @@ loads = {n: load_of(n) for n in all_skills}
 short = lambda f: f.split('/')[-2] if f.endswith('/SKILL.md') else f.split('/')[-1]
 
 def reason(f):
-    """(group, why) for a file no saved session opened."""
+    """(group, why) for a file this session did not open."""
     must = [n for n in all_skills if n in ran and f in loads[n]]
     if must:
         return 'miss', f'Скилл {must[0]} запускался, файл указан в его разделе ## Load'
@@ -868,7 +867,7 @@ first = next((g for g, *_ in GROUPS if grouped[g]), None)
 tiles = ''.join(f'<button style="border-top-color:var(--{c})" aria-pressed="{"true" if g == first else "false"}" data-about="{esc(t)} — {esc(MEANING.get(g, hint).lower())}.">'
                 f'<b style="color:var(--{c})">{len(grouped[g])}</b><span>{t}</span></button>' for g, c, t, hint in GROUPS)
 about = next((f'{t} — {MEANING.get(g, hint).lower()}.' for g, c, t, hint in GROUPS if g == first), '')
-dead_html = (f'<div class="card sum"><div class="head"><b>{len(dead)}</b><span class="mu">из {len(files)} не открывались · сессий: {len(logs)}</span></div>'
+dead_html = (f'<div class="card sum"><div class="head"><b>{len(dead)}</b><span class="mu">из {len(files)} не открывались в этой сессии</span></div>'
              f'<div class="meter"><u style="width:{len(dead) * 100 / (len(files) or 1):.1f}%"></u></div><div class="tiles">{tiles}</div>'
              f'<div class="mu" id="about" aria-live="polite">{esc(about)}</div></div>')
 # One block per group, split by folder, so a long list stays readable.
@@ -1043,7 +1042,7 @@ page = f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name
 <div class="card"><details><summary>Внешние источники (вне волта): {len(foreign)}</summary><div class="mu">Временные и служебные файлы не показаны.</div>{foreign_html}</details></div></section>
 <section data-tab="Связи"><p class="intro">Порядок, в котором открывались файлы, и ссылки между ними.</p>
 <div class="card"><div class="keys"><span><i style="background:var(--ok)"></i>Открыт по ссылке</span><span><i style="background:var(--pu)"></i>Скилл</span><span><i style="background:var(--wa)"></i>Открыт без ссылки</span></div><div class="zb"><button data-z="0.8">− Уменьшить</button><button data-z="1.25">+ Увеличить</button><button data-z="0">Вся схема</button></div><div id="gw" style="height:{min(520, height * 6 // 5 + 20)}px">{graph}</div><div class="mu">Номер показывает порядок первого открытия, отображаются первые 60 файлов. Размер точки соответствует примерному числу токенов. Линия означает, что в открытом ранее файле есть ссылка на следующий; сам переход является предположением. Нажмите на точку, чтобы выделить её связи, или на свободное место, чтобы снять выделение.</div></div></section>
-<section data-tab="Неоткрытые"><p class="intro">Файлы, которые не открывались ни в одной сохранённой сессии, по причинам и папкам.</p>
+<section data-tab="Неоткрытые"><p class="intro">Файлы, которые не открывались в этой сессии, по причинам и папкам.</p>
 {dead_html}</section>
 </main><script>{js}{CSV_JS}</script></body></html>'''
 
@@ -1052,7 +1051,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(page)
 
 # A report goes away with its session: drop this script's reports whose log is gone.
-alive = {l.stem[:8] for l in logs}
+alive = {l.stem[:8] for l in transcript.parent.glob('*.jsonl')}
 for old in out.parent.glob('session-*.html'):
     m = re.fullmatch(r'session-([0-9a-f]{8})\.html', old.name)
     if m and m[1] not in alive and '<title>Отчёт по волту ' in old.read_text(errors='ignore')[:600]:

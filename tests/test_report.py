@@ -70,6 +70,25 @@ class Reads(unittest.TestCase):
         self.assertIn('Только поиск: 1<', page)
         self.assertEqual(self.report('grep -n text a.md', 'cat a.md')[:2], (1, 14))
 
+    def test_other_sessions_do_not_count(self):
+        with tempfile.TemporaryDirectory() as home:
+            vault, logs = Path(home).resolve() / 'vault', Path(home) / 'logs'
+            vault.mkdir()
+            logs.mkdir()
+            for name in ('CLAUDE', 'a', 'b'):
+                (vault / f'{name}.md').write_text('text\n')
+            for sid, name in (('aaaaaaaa', 'a'), ('bbbbbbbb', 'b')):
+                use = {'type': 'tool_use', 'id': sid, 'name': 'Read', 'input': {'file_path': str(vault / f'{name}.md')}}
+                line = {'type': 'assistant', 'timestamp': '2026-12-30T10:00:01Z', 'cwd': str(vault), 'message': {'id': sid, 'content': [use]}}
+                (logs / f'{sid}-1.jsonl').write_text(json.dumps(line, separators=(',', ':')))
+            for sid in ('aaaaaaaa', 'bbbbbbbb'):
+                run = subprocess.run([sys.executable, '-I', SCRIPT, logs / f'{sid}-1.jsonl', vault], capture_output=True, text=True, env={'HOME': home})
+                self.assertEqual(run.returncode, 0, run.stderr)
+                page = Path(json.loads(run.stdout)['path']).read_text()
+                self.assertIn('<b>2</b><span class="mu">из 3 не открывались в этой сессии', page, sid)
+            # The report of the other session stays while its log exists.
+            self.assertEqual(len(list((vault / 'materials' / 'reports').glob('session-*.html'))), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
