@@ -45,6 +45,8 @@ class Reads(unittest.TestCase):
         opened, never, page = self.report('cat tools/clone/docs/guide.md', 'cat a.md')
         self.assertEqual((opened, never), (1, 14))
         self.assertNotIn('tools/submodule', page)
+        self.assertIn('<code>~/my vault/tools/clone/docs/guide.md</code>', page)
+        self.assertIn('Внешние источники (вне волта): 1<', page)
 
     def test_wide_mask_is_not_reading(self):
         self.check('cat notes/*.md', 0)
