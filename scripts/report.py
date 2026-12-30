@@ -11,16 +11,26 @@ from pathlib import Path
 transcript, vault = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
 SKIP = {'.git', '.obsidian', 'node_modules', '__pycache__', '.venv'}
 
+repos = []  # git repositories cloned inside the vault, relative to it
+
 def notes():
     """Markdown files of the vault, without service folders and other git repositories cloned inside it."""
     for folder, dirs, names in os.walk(vault):
-        dirs[:] = [d for d in dirs if d not in SKIP and not os.path.exists(os.path.join(folder, d, '.git'))]
+        dirs[:] = [d for d in dirs if d not in SKIP]
+        for d in list(dirs):
+            if os.path.exists(os.path.join(folder, d, '.git')):
+                repos.append(Path(folder, d).relative_to(vault).as_posix())
+                dirs.remove(d)
         for name in names:
             if name.endswith('.md'):
                 yield Path(folder, name).relative_to(vault).as_posix()
 
 files = sorted(f for f in notes() if not f.startswith('materials/reports/'))
 fileset = set(files)
+
+def is_outside(rel):
+    """A path relative to the vault that is not part of it: above it, or in a repository cloned inside."""
+    return rel.startswith('..') or any(rel.startswith(r + '/') for r in repos)
 by_stem = collections.defaultdict(list)
 by_name = collections.defaultdict(list)
 for f in files:
@@ -119,7 +129,7 @@ def reads_in(cmd, cwd):
                     hits += match if len(match) <= FEW else []
             elif rel in fileset:
                 hits.append(rel)
-            elif rel.startswith('..') and os.path.basename(full):
+            elif is_outside(rel) and os.path.basename(full):
                 outside.append(full.replace(str(Path.home()), '~'))
     opened = list(dict.fromkeys(opened))
     return opened, [f for f in dict.fromkeys(searched) if f not in opened], list(dict.fromkeys(outside))
@@ -264,7 +274,7 @@ for cid in order:
             events.append((ts, p, name, how if name == 'Read' else 'Изменение', tok(len(out)) if name == 'Read' else 0))
         elif name == 'Read':
             other_chars += len(out)
-            if p.startswith('..'):
+            if is_outside(p):
                 outside = [full.replace(str(Path.home()), '~')]
     elif name == 'WebFetch':
         outside = [inp.get('url', '')]
