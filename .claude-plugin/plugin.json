@@ -1,1 +1,1 @@
-{ "name": "vault-report", "version": "0.1.6", "description": "A button above the prompt that opens a report of what Claude read in the vault", "types": "./types/index.d.ts" }
+{ "name": "vault-report", "version": "0.1.7", "description": "A button above the prompt that opens a report of what Claude read in the vault", "types": "./types/index.d.ts" }

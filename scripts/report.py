@@ -622,6 +622,7 @@ for title, built_in in (('Подключения', False), ('Служебные 
         head = '<div class="share th"><span>Сервер</span><span></span><span class="num">Вызовов</span><span class="num">Токены</span></div>'
         mcp_html += f'<div class="card"><h2>{title}</h2>{head}{body}</div>'
 if mcp_html:
+    mcp_html += '<p class="intro">Токены оценены по тексту ответов. Снимки экрана и параметры вызовов не входят.</p>'
     mcp_html = (f'<div class="stats"><div class="stat"><span class="mu">Вызовов</span><b>{all_calls}</b></div>'
                 f'<div class="stat"><span class="mu">Серверов</span><b>{len(mcp)}</b></div></div>') + mcp_html
 else:
