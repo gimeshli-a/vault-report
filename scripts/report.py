@@ -935,6 +935,8 @@ nav button{font:inherit;background:none;border:0;border-bottom:3px solid transpa
 details.card>summary{font-size:14px}
 .lg{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid;border-radius:8px;font-weight:700;margin:8px 8px 0 0}.lg .sq{margin:0}svg{width:100%;height:auto}svg text{fill:var(--tx);font:10px Menlo,monospace;text-anchor:middle}summary{cursor:pointer}code{font-size:12px;color:var(--pu);background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 header,.intro,.legend,.stat{text-align:center}nav{justify-content:center}.grp,.grp:first-child{border:0;padding:0;margin:0 8px;text-align:center}.grp div{justify-content:center}
+@media(min-width:860px){.grp+.grp{border-left:1px solid var(--ln);padding-left:16px}}
+@media(max-width:859px){.grp{flex-basis:100%}.grp div{justify-content:center}.grp+.grp{border-top:1px solid var(--ln);padding-top:6px;margin-top:4px}}
 .cards{display:flex;flex-wrap:wrap;justify-content:center}.cards .card{flex:1 1 170px;max-width:calc((100% - 24px)/3);box-sizing:border-box;text-align:center}
 .stats{justify-content:center}.duo .pie{align-items:center}.row>span:last-child{text-align:right}
 .sum{text-align:center}.head{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:10px}.head b{font-size:26px}#about{margin-top:10px}
