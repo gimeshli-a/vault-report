@@ -5,7 +5,7 @@ import type { Limit } from '../types'
 
 const limits = atom({ plugin: 'vault-report', key: 'limits' } as const, [])
 
-const NAMES: Record<string, string> = { five_hour: '5 hours', seven_day: 'Week', spend_limit: 'Spend' }
+const NAMES: Record<string, string> = { five_hour: 'Day 5h', seven_day: 'Week', spend_limit: 'Spend' }
 
 // A folder counts as a vault when its root has one of the usual entry files.
 async function isVault($: EngineInterface, root: string): Promise<boolean> {
@@ -119,7 +119,7 @@ export const register: Register = on => {
             <Text dimColor>
               {Math.round(row.percentUsed)}%
               {row.resetsAt
-                ? ` · until ${new Date(row.resetsAt).toLocaleString('en-US', row.kind === 'five_hour' ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`
+                ? ` · ${new Date(row.resetsAt).toLocaleString('en-US', row.kind === 'five_hour' ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`
                 : ''}
             </Text>
           </Box>
