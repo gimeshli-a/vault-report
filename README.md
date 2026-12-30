@@ -60,6 +60,7 @@ The report holds the text of your prompts. Do not commit it if that matters.
   the topic of a conversation.
 - Token counts per file are estimates from output size.
 - Reads inside Python scripts are not counted.
+- Git repositories cloned inside the vault, submodules too, are skipped: their notes are not vault notes.
 - A mask that matches more than 8 files is a search over the vault and counts as nothing. `grep` on a named file is
   shown as "only searched", not as opened.
 - The API price comes from the session log and can be missing or behind the chat. Cloud routines are not shown.

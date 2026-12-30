@@ -15,6 +15,13 @@ class Reads(unittest.TestCase):
             log.parent.mkdir()
             for name in ['CLAUDE', 'a', 'b'] + [f'notes/n{i}' for i in range(12)]:
                 (vault / f'{name}.md').write_text('text\n')
+            # The vault is a repository itself; the two inside it are not part of it. A submodule has a file .git.
+            (vault / '.git').mkdir()
+            for repo in ('tools/clone', 'tools/submodule'):
+                (vault / repo / 'docs').mkdir(parents=True)
+                (vault / repo / 'docs' / 'guide.md').write_text('text\n')
+            (vault / 'tools/clone/.git').mkdir()
+            (vault / 'tools/submodule/.git').write_text('gitdir: x\n')
             lines = [{'type': 'user', 'timestamp': '2026-12-30T10:00:00Z', 'message': {'content': 'hello'}}]
             for i, command in enumerate(commands):
                 use = {'type': 'tool_use', 'id': f't{i}', 'name': 'Bash', 'input': {'command': command}}
@@ -33,6 +40,11 @@ class Reads(unittest.TestCase):
         self.check('cat a.md', 1)
         self.check('cat a.md b.md | head', 2)
         self.check('cat notes/n1?.md', 2)
+
+    def test_repositories_inside_the_vault_are_skipped(self):
+        opened, never, page = self.report('cat tools/clone/docs/guide.md', 'cat a.md')
+        self.assertEqual((opened, never), (1, 14))
+        self.assertNotIn('tools/submodule', page)
 
     def test_wide_mask_is_not_reading(self):
         self.check('cat notes/*.md', 0)

@@ -10,8 +10,16 @@ from pathlib import Path
 
 transcript, vault = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
 SKIP = {'.git', '.obsidian', 'node_modules', '__pycache__', '.venv'}
-files = sorted(p.relative_to(vault).as_posix() for p in vault.rglob('*.md')
-               if not SKIP & set(p.parts) and not p.relative_to(vault).as_posix().startswith('materials/reports/'))
+
+def notes():
+    """Markdown files of the vault, without service folders and other git repositories cloned inside it."""
+    for folder, dirs, names in os.walk(vault):
+        dirs[:] = [d for d in dirs if d not in SKIP and not os.path.exists(os.path.join(folder, d, '.git'))]
+        for name in names:
+            if name.endswith('.md'):
+                yield Path(folder, name).relative_to(vault).as_posix()
+
+files = sorted(f for f in notes() if not f.startswith('materials/reports/'))
 fileset = set(files)
 by_stem = collections.defaultdict(list)
 by_name = collections.defaultdict(list)
