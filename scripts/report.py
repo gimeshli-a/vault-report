@@ -374,6 +374,8 @@ repeats = {p: v for p, v in per.items() if len(v) > 1}
 file_tok = {p: sum(x[3] for x in v) for p, v in per.items()}
 def k(n):
     return f'{n/1_000_000:.1f}M' if n >= 1_000_000 else f'{n/1000:.1f}k' if n >= 1000 else str(n)
+def approx(n):
+    return '~' + k(n) if n else '—'
 def esc(s):
     return html.escape(str(s))
 def status(p):
@@ -497,7 +499,7 @@ for i, p in enumerate(nodes):
     r = 7 + min(10, file_tok[p] // 800)
     colour = 'wa' if kind(p) == 'x' else 'pu' if p.endswith('SKILL.md') else 'ok'
     label = p.split('/')[-2] if p.endswith('SKILL.md') else Path(p).stem
-    graph += f'<g data-i="{i}"><circle cx="{x}" cy="{y}" r="{r}" fill="var(--{colour})"><title>{esc(p)}</title></circle><text x="{x}" y="{y+r+14}">{i+1}. {esc(label[:20])}</text></g>'
+    graph += f'<g data-i="{i}"><circle cx="{x}" cy="{y}" r="{r}" fill="var(--{colour})"><title>{esc(p)}</title></circle><text x="{x}" y="{y+r+14}">{i+1}. {esc(label if len(label) <= 20 else label[:19] + "…")}</text></g>'
 graph += '</svg>'
 
 tags = {'o': ('ok', 'По ссылке'), 'x': ('wa', 'Без ссылки'), 'm': ('er', 'Не прочитан')}
@@ -516,8 +518,8 @@ def file_row(p, count, tokens, status_key, inside):
             f'<span class="num">{count}</span><span class="num">{tokens}</span><span>{tag(status_key)}</span></summary><div class="inside mu">{inside}</div></details>')
 details = ''
 for p, v in sorted(per.items(), key=lambda kv: -file_tok[kv[0]]):
-    rows = ''.join(f'<div>{local(ts)} · { {"Read": "Чтение", "команда": "Команда", "Skill": "Скилл"}.get(how, how) } · {esc(note)} · ~{k(t)}</div>' for ts, how, note, t in v)
-    details += file_row(p, len(v), '~' + k(file_tok[p]), kind(p), f'<div>Основание: {esc(why(p))}</div>{rows}')
+    rows = ''.join(f'<div>{local(ts)} · { {"Read": "Чтение", "команда": "Команда", "Skill": "Скилл"}.get(how, how) } · {esc(note)} · {approx(t)}</div>' for ts, how, note, t in v)
+    details += file_row(p, len(v), approx(file_tok[p]), kind(p), f'<div>Основание: {esc(why(p))}</div>{rows}')
 for p in missed:
     details += file_row(p, 0, '—', 'm', f'<div>Основание: {esc(required[p])}</div>')
 if details:
@@ -555,7 +557,7 @@ def split_rows(pairs, show):
                 f'<span class="num">{show(v)}</span><span class="num mu">{text}</span></div>')
     return out
 if cost:
-    body = row('Всего', money(cost.get('totalCostUSD') or 0))
+    body = f'<div class="share"><span>Всего</span><span></span><span class="num">{money(cost.get("totalCostUSD") or 0)}</span><span></span></div>'
     body += split_rows([(m, u.get('costUSD') or 0) for m, u in (cost.get('modelUsage') or {}).items()], money)
     body += '<div class="mu">Расчёт по ценам API из лога чата. При подписке эта сумма отдельно не списывается. Может отставать от чата.</div>'
 else:
@@ -614,7 +616,7 @@ for title, built_in in (('Подключения', False), ('Служебные 
         name = server_names.get(server) or (server[:8] if re.fullmatch(r'[0-9a-f-]{36}', server) else server.replace('_', ' '))
         n = sum(tools.values())
         inner = ''.join(f'<div class="share">{bar_row(t, m, n, "")}</div>' for t, m in tools.most_common())
-        body += (f'<details class="line"><summary class="share">{bar_row(name, n, all_calls, f"~{round(chars / 3500, 1)}k")}</summary>'
+        body += (f'<details class="line"><summary class="share">{bar_row(name, n, all_calls, f"~{round(chars / 3500, 1)}k" if chars >= 175 else "<0.1k")}</summary>'
                  f'<div class="inside mu">{inner}</div></details>')
     if body:
         head = '<div class="share th"><span>Сервер</span><span></span><span class="num">Вызовов</span><span class="num">Токены</span></div>'
@@ -903,7 +905,7 @@ for i, (ts, said) in enumerate(prompts):
     got = by_prompt.get(i, {})
     n_out = by_prompt_out.get(i, 0)
     brief = said if len(said) <= 70 else said[:70] + '…'
-    body = ''.join(f'<div class="got"><code>{esc(p)}</code><span class="num">~{k(t)}</span><span>{tag(kind(p))}</span></div>' for p, t in got.items())
+    body = ''.join(f'<div class="got"><code>{esc(p)}</code><span class="num">{approx(t)}</span><span>{tag(kind(p))}</span></div>' for p, t in got.items())
     if n_out:
         body += f'<div>Внешних источников: {n_out}</div>'
     if spawned.get(i):
@@ -942,7 +944,8 @@ header,.intro,.legend,.stat{text-align:center}nav{justify-content:center}.grp,.g
 .sum{text-align:center}.head{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:10px}.head b{font-size:26px}#about{margin-top:10px}
 .meter{height:8px;background:var(--idle);border-radius:4px;overflow:hidden;margin:12px 0}.meter u{display:block;height:100%;background:var(--ac)}
 .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center}.tiles button{font:inherit;color:var(--tx);background:var(--bg);border:0;border-top:3px solid;border-radius:8px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center}.tiles button[aria-pressed=true]{background:var(--code)}.tiles b{display:block;font-size:20px}.tiles span{display:block;font-size:11px;line-height:1.4;color:var(--mu)}
-@media(max-width:560px){.cards .card{max-width:calc((100% - 12px)/2)}.duo{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}'''
+.cards .card{display:flex;flex-direction:column;justify-content:space-between}svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}.share>span:first-child{overflow-wrap:anywhere;min-width:0}
+@media(max-width:560px){nav{position:static}.t-files{grid-template-columns:repeat(3,minmax(0,1fr))}.t-files>span:last-child{justify-self:end}.t-files .num{text-align:left;white-space:nowrap}.t-files>span:nth-child(-n+2){grid-column:1/-1}.t-files.th{display:none}.t-files:not(.th)>span:nth-child(3)::before{content:"обращений: ";color:var(--mu)}.share{grid-template-columns:minmax(0,1fr) 50px auto auto;gap:8px}.tiles button:last-child{grid-column:1/-1}.cards .card{max-width:calc((100% - 12px)/2)}.duo{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}'''
 legend = ''.join(f'<span class="lg" style="color:var(--{c})"><span class="sq {s}"></span>{t}</span>' for s, c, t in
                  [('o', 'ok', 'Открыт по ссылке'), ('x', 'wa', 'Открыт без ссылки'), ('m', 'er', 'Обязательный, не прочитан'), ('n', 'mu', 'Не открывался')])
 cards = ''.join(f'<div class="card">{a}<div class="big">{b}</div></div>' for a, b in [
@@ -1038,7 +1041,7 @@ page = f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name
 <div class="card"><input id="q" type="search" placeholder="Поиск по имени файла" aria-label="Поиск по имени файла"><div id="fl">{details or '<div class="mu">Обращений к файлам волта не было.</div>'}</div></div>
 <div class="card"><details><summary>Внешние источники (вне волта): {len(foreign)}</summary><div class="mu">Временные и служебные файлы не показаны.</div>{foreign_html}</details></div></section>
 <section data-tab="Связи"><p class="intro">Порядок, в котором открывались файлы, и ссылки между ними.</p>
-<div class="card"><div class="keys"><span><i style="background:var(--ok)"></i>Открыт по ссылке</span><span><i style="background:var(--pu)"></i>Скилл</span><span><i style="background:var(--wa)"></i>Открыт без ссылки</span></div><div class="zb"><button data-z="0.8">− Уменьшить</button><button data-z="1.25">+ Увеличить</button><button data-z="0">Вся схема</button></div><div id="gw">{graph}</div><div class="mu">Номер показывает порядок первого открытия, отображаются первые 60 файлов. Размер точки соответствует примерному числу токенов. Линия означает, что в открытом ранее файле есть ссылка на следующий; сам переход является предположением. Нажмите на точку, чтобы выделить её связи, или на свободное место, чтобы снять выделение.</div></div></section>
+<div class="card"><div class="keys"><span><i style="background:var(--ok)"></i>Открыт по ссылке</span><span><i style="background:var(--pu)"></i>Скилл</span><span><i style="background:var(--wa)"></i>Открыт без ссылки</span></div><div class="zb"><button data-z="0.8">− Уменьшить</button><button data-z="1.25">+ Увеличить</button><button data-z="0">Вся схема</button></div><div id="gw" style="height:{min(520, height * 6 // 5 + 20)}px">{graph}</div><div class="mu">Номер показывает порядок первого открытия, отображаются первые 60 файлов. Размер точки соответствует примерному числу токенов. Линия означает, что в открытом ранее файле есть ссылка на следующий; сам переход является предположением. Нажмите на точку, чтобы выделить её связи, или на свободное место, чтобы снять выделение.</div></div></section>
 <section data-tab="Неоткрытые"><p class="intro">Файлы, которые не открывались ни в одной сохранённой сессии, по причинам и папкам.</p>
 {dead_html}</section>
 </main><script>{js}{CSV_JS}</script></body></html>'''
