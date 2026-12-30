@@ -927,7 +927,11 @@ header{padding-bottom:4px}[hidden]{display:none!important}
 nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--ln);padding:8px 0 0;margin-top:8px}.grp{border-left:1px solid var(--ln);padding-left:8px;margin-right:8px}.grp:first-child{border:0;padding:0}.grp small{display:block;padding:0 14px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}.grp div{display:flex;flex-wrap:wrap}
 nav button{font:inherit;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);padding:6px 14px;cursor:pointer}nav button.on{color:var(--tx);border-bottom-color:var(--ac);font-weight:700}nav i{font-style:normal;background:var(--code);border-radius:10px;padding:0 7px;margin-left:4px;font-size:11px}
 details.card>summary{font-size:14px}
-.lg{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid;border-radius:8px;font-weight:700;margin:8px 8px 0 0}.lg .sq{margin:0}svg{width:100%;height:auto}svg text{fill:var(--tx);font:10px Menlo,monospace;text-anchor:middle}summary{cursor:pointer}code{font-size:12px;color:var(--pu);background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}'''
+.lg{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid;border-radius:8px;font-weight:700;margin:8px 8px 0 0}.lg .sq{margin:0}svg{width:100%;height:auto}svg text{fill:var(--tx);font:10px Menlo,monospace;text-anchor:middle}summary{cursor:pointer}code{font-size:12px;color:var(--pu);background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+header,.intro,.legend,.stat{text-align:center}nav{justify-content:center}.grp,.grp:first-child{border:0;padding:0;margin:0 8px;text-align:center}.grp div{justify-content:center}
+.cards{display:flex;flex-wrap:wrap;justify-content:center}.cards .card{flex:1 1 170px;max-width:calc((100% - 24px)/3);box-sizing:border-box;text-align:center}
+.stats{justify-content:center}.duo .pie{align-items:center}.row>span:last-child{text-align:right}
+@media(max-width:560px){.cards .card{max-width:calc((100% - 12px)/2)}.duo{grid-template-columns:minmax(0,1fr)}}'''
 legend = ''.join(f'<span class="lg" style="color:var(--{c})"><span class="sq {s}"></span>{t}</span>' for s, c, t in
                  [('o', 'ok', 'Открыт по ссылке'), ('x', 'wa', 'Открыт без ссылки'), ('m', 'er', 'Обязательный, не прочитан'), ('n', 'mu', 'Не открывался')])
 cards = ''.join(f'<div class="card">{a}<div class="big">{b}</div></div>' for a, b in [
@@ -1006,7 +1010,7 @@ page = f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name
 <nav>{nav}</nav>
 <section data-tab="Обзор"><p class="intro">Главные итоги сессии: что прочитано, что пропущено и сколько израсходовано токенов.</p>
 <div class="card" style="border-color:var(--wa)"><b>Итог.</b> {esc('. '.join(summary))}.</div><div class="cards">{cards}</div>
-<div class="card"><h2>Карта волта</h2>{vault_map}<div>{legend}</div></div>
+<div class="card"><h2>Карта волта</h2>{vault_map}<div class="legend">{legend}</div></div>
 <div class="card"><h2>Проверки</h2>{order_html}</div>
 <div class="duo">{spent}{themes}</div></section>
 <section data-tab="Запросы"><p class="intro">Запросы по порядку и файлы волта, открытые для каждого. Нажмите на строку, чтобы увидеть подробности.</p>
