@@ -31,7 +31,7 @@ class Reads(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             answer = json.loads(run.stdout)
             page = Path(answer['path']).read_text()
-            return answer['files'], int(re.search(r'Неоткрытые файлы: (\d+) из 15', page)[1]), page
+            return answer['files'], int(re.search(r'<b>(\d+)</b><span class="mu">из 15 не открывались', page)[1]), page
 
     def check(self, command, opened):
         self.assertEqual(self.report(command)[:2], (opened, 15 - opened), command)

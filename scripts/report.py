@@ -859,9 +859,15 @@ grouped = collections.defaultdict(list)
 for f in dead:
     g, why_text = reason(f)
     grouped[g].append((f, why_text))
-dead_html = '<div class="cards">' + ''.join(
-    f'<div class="card" style="border-top:3px solid var(--{c})">{t}<div class="big" style="color:var(--{c})">{len(grouped[g])}</div><div class="mu">{hint}</div></div>'
-    for g, c, t, hint in GROUPS) + '</div>'
+# One summary block: the total, its share of the vault and the reasons. A press on a reason explains it.
+MEANING = {'maybe': 'Есть ссылка из заметки, открытой в этой сессии'}
+first = next((g for g, *_ in GROUPS if grouped[g]), None)
+tiles = ''.join(f'<button style="border-top-color:var(--{c})" aria-pressed="{"true" if g == first else "false"}" data-about="{esc(t)} — {esc(MEANING.get(g, hint).lower())}.">'
+                f'<b style="color:var(--{c})">{len(grouped[g])}</b><span>{t}</span></button>' for g, c, t, hint in GROUPS)
+about = next((f'{t} — {MEANING.get(g, hint).lower()}.' for g, c, t, hint in GROUPS if g == first), '')
+dead_html = (f'<div class="card sum"><div class="head"><b>{len(dead)}</b><span class="mu">из {len(files)} не открывались · сессий: {len(logs)}</span></div>'
+             f'<div class="meter"><u style="width:{len(dead) * 100 / (len(files) or 1):.1f}%"></u></div><div class="tiles">{tiles}</div>'
+             f'<div class="mu" id="about" aria-live="polite">{esc(about)}</div></div>')
 # One block per group, split by folder, so a long list stays readable.
 def place(f):
     parts = f.split('/')
@@ -931,7 +937,10 @@ details.card>summary{font-size:14px}
 header,.intro,.legend,.stat{text-align:center}nav{justify-content:center}.grp,.grp:first-child{border:0;padding:0;margin:0 8px;text-align:center}.grp div{justify-content:center}
 .cards{display:flex;flex-wrap:wrap;justify-content:center}.cards .card{flex:1 1 170px;max-width:calc((100% - 24px)/3);box-sizing:border-box;text-align:center}
 .stats{justify-content:center}.duo .pie{align-items:center}.row>span:last-child{text-align:right}
-@media(max-width:560px){.cards .card{max-width:calc((100% - 12px)/2)}.duo{grid-template-columns:minmax(0,1fr)}}'''
+.sum{text-align:center}.head{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:10px}.head b{font-size:26px}#about{margin-top:10px}
+.meter{height:8px;background:var(--idle);border-radius:4px;overflow:hidden;margin:12px 0}.meter u{display:block;height:100%;background:var(--ac)}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center}.tiles button{font:inherit;color:var(--tx);background:var(--bg);border:0;border-top:3px solid;border-radius:8px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center}.tiles button[aria-pressed=true]{background:var(--code)}.tiles b{display:block;font-size:20px}.tiles span{display:block;font-size:11px;line-height:1.4;color:var(--mu)}
+@media(max-width:560px){.cards .card{max-width:calc((100% - 12px)/2)}.duo{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}'''
 legend = ''.join(f'<span class="lg" style="color:var(--{c})"><span class="sq {s}"></span>{t}</span>' for s, c, t in
                  [('o', 'ok', 'Открыт по ссылке'), ('x', 'wa', 'Открыт без ссылки'), ('m', 'er', 'Обязательный, не прочитан'), ('n', 'mu', 'Не открывался')])
 cards = ''.join(f'<div class="card">{a}<div class="big">{b}</div></div>' for a, b in [
@@ -1004,6 +1013,8 @@ const parts=[...document.querySelectorAll('main>section')];
 const show=t=>{parts.forEach(e=>e.hidden=e.dataset.tab!==t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='Связи')set(Math.min(1.2,w.clientWidth/v.width))};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#fl>.line').forEach(r=>r.hidden=!r.dataset.f.includes(q))};
+const tiles=[...document.querySelectorAll('.tiles button')];
+tiles.forEach(b=>b.onclick=()=>{tiles.forEach(t=>t.setAttribute('aria-pressed',t===b));document.getElementById('about').textContent=b.dataset.about});
 show('Обзор');"""
 page = f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Отчёт по волту {sid}</title><style>{css}</style></head><body><main>
 <header><h1>Отчёт по волту</h1><div class="mu">Сессия {sid} от {day}. Сформирован {datetime.datetime.now():%d.%m %H:%M}.</div></header>
@@ -1027,7 +1038,7 @@ page = f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name
 <section data-tab="Связи"><p class="intro">Порядок, в котором открывались файлы, и ссылки между ними.</p>
 <div class="card"><div class="keys"><span><i style="background:var(--ok)"></i>Открыт по ссылке</span><span><i style="background:var(--pu)"></i>Скилл</span><span><i style="background:var(--wa)"></i>Открыт без ссылки</span></div><div class="zb"><button data-z="0.8">− Уменьшить</button><button data-z="1.25">+ Увеличить</button><button data-z="0">Вся схема</button></div><div id="gw">{graph}</div><div class="mu">Номер показывает порядок первого открытия, отображаются первые 60 файлов. Размер точки соответствует примерному числу токенов. Линия означает, что в открытом ранее файле есть ссылка на следующий; сам переход является предположением. Нажмите на точку, чтобы выделить её связи, или на свободное место, чтобы снять выделение.</div></div></section>
 <section data-tab="Неоткрытые"><p class="intro">Файлы, которые не открывались ни в одной сохранённой сессии, по причинам и папкам.</p>
-<div class="card"><h2>Неоткрытые файлы: {len(dead)} из {len(files)}</h2><div class="mu">Учтены сохранённые журналы проекта: {len(logs)}. Причина определяется по ссылкам и разделам ## Load; содержание диалога не анализируется. Группа «Требуют проверки» берёт ссылки только из заметок, открытых в этой сессии.</div></div>{dead_html}</section>
+{dead_html}</section>
 </main><script>{js}{CSV_JS}</script></body></html>'''
 
 out = vault / 'materials' / 'reports' / f'session-{sid}.html'
